@@ -9,7 +9,7 @@ const CorporateHomePage = () => {
           {/* MOBILE BG IMAGE (RIGHT SIDE ONLY) */}
           <div
             className="
-              absolute 
+              absolute
               -right-10 top-0
               h-[125%]
               w-[72%]
@@ -25,8 +25,7 @@ const CorporateHomePage = () => {
           <div className="md:max-w-[695px]">
             <h2
               className="relative z-10
-                text-[24px]        // ← MOBILE 24px
-                md:text-[40px]     // ← LAPTOP 40px
+                text-[24px] md:text-[40px]
                 font-bold
                 leading-[1.1]
                 px-6 md:px-0
@@ -34,7 +33,7 @@ const CorporateHomePage = () => {
             >
               <span className="md:hidden">Corporate,</span>
               <span className="hidden md:inline mb-0">
-                Corporate, Travel, Simplified
+                Corporate Travel, Simplified
               </span>
               <br className="md:hidden" />
               <span className="md:hidden">Travel,</span>
@@ -49,8 +48,7 @@ const CorporateHomePage = () => {
           <div>
             <p
               className="relative z-10 text-black
-                text-[12px]        // ← MOBILE 12px
-                md:text-[30px]     // ← LAPTOP 30px
+                text-[12px] md:text-[30px]
                 leading-[1.7]
                 max-w-[560px]
                 px-6 md:px-0
@@ -69,7 +67,8 @@ const CorporateHomePage = () => {
             <img
               src={Mice}
               alt="Corporate Travel Illustration"
-              className="w-[841px] h-[432px]"
+              loading="lazy"
+              className="w-[841px] h-[432px] object-contain"
             />
           </div>
         </div>

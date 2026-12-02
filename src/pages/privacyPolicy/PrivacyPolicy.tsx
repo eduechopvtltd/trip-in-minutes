@@ -146,7 +146,7 @@ const PrivacyPolicy = () => {
 <p className="text-black text-[12px] md:text-[28px]">
   For questions regarding this Privacy Policy or Terms, email us at{" "}
   <a
-    href="mailto:hello@tripinminutes.com"
+    href="mailto:hello@tripinminutes.in"
     className="text-indigo-700 underline"
   >
     hello@tripinminutes.in

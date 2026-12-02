@@ -1,19 +1,18 @@
 import {
-  timAboutUsImg,
   AboutusDesktopImage,
   AboutusMobileVersionimagecopy,
+  timAboutUsImg,
 } from "../../assets";
-import Inquiryform from "../../components/common/Inquiryform";
 import Faq from "../../components/common/Faq";
-import Footer from "../../components/footer/Footer";
+import Inquiryform from "../../components/common/Inquiryform";
 import MobContactBar from "../../components/common/MobContactBar";
 import NavBar from "../../components/common/navbar/NavBar";
+import Footer from "../../components/footer/Footer";
 import TopTab from "../../components/smallcomp/TopTab";
 
- const About = () => {
+const About = () => {
   return (
-    <section id="aboutSection"
-     className="bg-white">
+    <div id="aboutSection" className="bg-white">
       {/* HERO */}
       <MobContactBar />
       <NavBar />
@@ -25,8 +24,7 @@ import TopTab from "../../components/smallcomp/TopTab";
           style={{
             backgroundImage: `linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.45)), url(${AboutusMobileVersionimagecopy})`,
             backgroundSize: "cover",
-            backgroundPosition:
-              window.innerWidth < 768 ? "15% center" : "center",
+            backgroundPosition: "15% center",
             backgroundRepeat: "no-repeat",
           }}
         />
@@ -44,11 +42,11 @@ import TopTab from "../../components/smallcomp/TopTab";
         <div className="relative z-10 flex items-center min-h-full">
           <TopTab />
 
-          <div className="max-w-10xl mx-auto md:mx-0 px-4 sm:px-6 md:pl-20">
-            <h1 className="text-[17px] md:text-[40px] text-white font-semibold leading-tight">
+          <div className="max-w-7xl mx-auto md:mx-0 px-4 sm:px-6 md:pl-20">
+            <p className="text-[17px] md:text-[40px] text-white font-semibold leading-tight">
               Why We Exist — and Why <br />
               Your Journeys Matter to Us.
-            </h1>
+            </p>
 
             <h1 className="text-[38px] md:text-[69px] text-white font-bold leading-tight">
               About Us
@@ -58,20 +56,20 @@ import TopTab from "../../components/smallcomp/TopTab";
       </div>
 
       {/* CONTENT */}
-      <div className="max-w-5xl mx-auto lg:mb-16 ">
+      <div className="max-w-5xl mx-auto lg:mb-16">
         <section id="about" className="w-full bg-white pt-20">
-          <div className="max-w-9xl mx-auto px-4 md:ml-[-80px] grid md:grid-cols-2 gap-12 items-center">
+          <div className="max-w-7xl mx-auto px-4 md:ml-[-80px] grid md:grid-cols-2 gap-12 items-center">
             {/* LEFT CONTENT */}
             <div className="text-center md:text-left max-w-md mx-auto md:max-w-none">
-              <h2 className="text-3xl font-bold text-[18px] md:text-[40px] mb-6">
+              <h2 className="font-bold text-[18px] md:text-[40px] mb-6">
                 ABOUT US
               </h2>
 
               <p className="text-gray-900 mb-2 text-[12px] md:text-[30px] leading-relaxed">
-                Travel should feel effortless that’s the philosophy behind Trip
-                in Minutes. We’re a modern travel concierge built for today’s
-                smart explorers: the solo traveler chasing new horizons, the
-                content creator capturing moments, the family looking for
+                Travel should feel effortless — that’s the philosophy behind
+                Trip in Minutes. We’re a modern travel concierge built for
+                today’s smart explorers: the solo traveler chasing new horizons,
+                the content creator capturing moments, the family looking for
                 stress-free vacations, and the corporate professional who values
                 efficient planning.
               </p>
@@ -103,7 +101,8 @@ import TopTab from "../../components/smallcomp/TopTab";
       <Inquiryform />
       <Faq />
       <Footer />
-    </section>
+    </div>
   );
 };
+
 export default About;

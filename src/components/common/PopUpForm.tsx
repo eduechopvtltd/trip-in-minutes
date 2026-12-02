@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { MultiSelect } from "primereact/multiselect";
-import { useEffect } from "react";
+import { useInquiryForm } from "../../hooks/useInquiryForm";
 
 const servicesList = [
   "Hotels",
@@ -16,141 +16,84 @@ const serviceOptions = servicesList.map((service) => ({
   value: service,
 }));
 
+const SERVICE_ALIASES: Record<string, string> = {
+  Visa: "Visa Services",
+};
+
 interface PopUpFormProps {
   isOpen: boolean;
   onClose: () => void;
   defaultService?: string;
 }
-interface FormData {
-  name: string;
-  email: string;
-  mobile: string;
-  services: string[];
-  message: string;
-}
+
 const PopUpForm = ({
   isOpen,
   onClose,
   defaultService = "Not Selected",
 }: PopUpFormProps) => {
-  const [formData, setFormData] = useState<FormData>({
-    name: "",
-    email: "",
-    mobile: "",
-    services: [],
-    message: "",
-  });
+  const closeTimerRef = useRef<number | null>(null);
 
-  const [status, setStatus] = useState({
-    submitted: false,
-    submitting: false,
-    info: { error: false, msg: "" },
+  const {
+    formData,
+    setFormData,
+    status,
+    isFormValid,
+    handleInputChange,
+    setServices,
+    resetForm,
+    handleSubmit,
+  } = useInquiryForm({
+    includeServices: true,
+    onSuccess: () => {
+      closeTimerRef.current = window.setTimeout(onClose, 1500);
+    },
   });
 
   useEffect(() => {
-    if (isOpen && defaultService && defaultService !== "Not Selected") {
+    const normalizedService = SERVICE_ALIASES[defaultService] ?? defaultService;
+
+    if (
+      isOpen &&
+      normalizedService &&
+      normalizedService !== "Not Selected" &&
+      servicesList.includes(normalizedService)
+    ) {
       setFormData((prev) => {
-        if (!prev.services.includes(defaultService)) {
-          return { ...prev, services: [...prev.services, defaultService] };
+        if (!prev.services.includes(normalizedService)) {
+          return { ...prev, services: [...prev.services, normalizedService] };
         }
         return prev;
       });
     }
 
     if (!isOpen) {
-      setFormData({
-        name: "",
-        email: "",
-        mobile: "",
-        services: [],
-        message: "",
-      });
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      resetForm();
     }
 
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = isOpen ? "hidden" : "";
 
     return () => {
       document.body.style.overflow = "";
-    };
-  }, [isOpen, defaultService]);
-
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const isFormValid =
-    formData.name.trim() && formData.email.trim() && formData.mobile.trim();
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    setStatus((prev) => ({ ...prev, submitting: true }));
-
-    const payload = {
-      name: formData.name,
-      email: formData.email,
-      mobile: formData.mobile,
-      services: formData.services.length
-        ? formData.services.join(", ")
-        : "Not Selected",
-      message: formData.message,
-
-    };
-
-    try {
-      const response = await fetch(
-        "https://formsubmit.co/ajax/hello@tripinminutes.in",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify(payload),
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setStatus({
-          submitted: true,
-          submitting: false,
-          info: { error: false, msg: "Message sent successfully!" },
-        });
-
-        setFormData({
-          name: "",
-          email: "",
-          mobile: "",
-          services: [],
-          message: "",
-        });
-
-        setTimeout(onClose, 1500);
-      } else {
-        throw new Error(data.message || "Submission failed");
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
       }
-    } catch (error) {
-      setStatus({
-        submitted: false,
-        submitting: false,
-        info: { error: true, msg: "Something went wrong. Try again." },
-      });
-    }
-  };
+    };
+  }, [isOpen, defaultService, resetForm, setFormData]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Trip inquiry form"
+    >
       {/* BACKDROP */}
       <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
@@ -160,8 +103,10 @@ const PopUpForm = ({
       {/* MODAL */}
       <div className="relative bg-white w-[95%] max-w-2xl rounded-2xl shadow-xl max-h-[75vh] overflow-y-auto">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-1.5 sm:top-4 right-4 text-3xl text-gray-500"
+          aria-label="Close modal"
+          className="absolute top-1.5 sm:top-4 right-4 text-3xl text-gray-500 hover:text-gray-800"
         >
           ×
         </button>
@@ -176,10 +121,8 @@ const PopUpForm = ({
               selectedItemsLabel="{0} services selected"
               value={formData.services}
               options={serviceOptions}
-              onChange={(e) =>
-                setFormData((prev) => ({ ...prev, services: e.value }))
-              }
-              placeholder="Select Services "
+              onChange={(e) => setServices(e.value ?? [])}
+              placeholder="Select Services"
               display="chip"
               maxSelectedLabels={5}
               showSelectAll
@@ -190,6 +133,7 @@ const PopUpForm = ({
           </div>
 
           <input
+            type="text"
             name="name"
             placeholder="Name *"
             value={formData.name}
@@ -198,6 +142,7 @@ const PopUpForm = ({
             className="px-4 py-3 bg-gray-100 rounded-lg"
           />
           <input
+            type="email"
             name="email"
             placeholder="Email *"
             value={formData.email}
@@ -206,6 +151,7 @@ const PopUpForm = ({
             className="px-4 py-3 bg-gray-100 rounded-lg"
           />
           <input
+            type="tel"
             name="mobile"
             placeholder="Mobile *"
             value={formData.mobile}
@@ -214,17 +160,31 @@ const PopUpForm = ({
             className="px-4 py-3 bg-gray-100 rounded-lg"
           />
           <textarea
-           name="message" 
-           value={formData.message}
-           onChange={handleInputChange}
-           rows={5}placeholder="Message"
+            name="message"
+            value={formData.message}
+            onChange={handleInputChange}
+            rows={5}
+            placeholder="Message"
             className="px-4 py-3 bg-gray-100 rounded-lg"
           />
+
+          {status.info.msg && (
+            <p
+              role={status.info.error ? "alert" : "status"}
+              className={`text-sm px-4 py-2 rounded-lg ${
+                status.info.error
+                  ? "bg-red-50 text-red-700 border border-red-200"
+                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              }`}
+            >
+              {status.info.msg}
+            </p>
+          )}
 
           <button
             type="submit"
             disabled={!isFormValid || status.submitting}
-            className="bg-indigo-900 text-white py-2 rounded-lg disabled:bg-gray-400"
+            className="bg-indigo-900 text-white py-2 rounded-lg disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             {status.submitting ? "Sending..." : "Send Inquiry"}
           </button>
@@ -232,17 +192,11 @@ const PopUpForm = ({
 
         <style>
           {`
-  /* Lock row height completely */
-
-  /* ===== FIX SELECT ALL ROW ALIGNMENT ===== */
-
-/* Select All container */
-/* ✅ SELECT ALL — always one line (desktop + mobile) */
 .p-multiselect-header {
   display: flex !important;
-  flex-direction: row !important;   /* 🔥 force horizontal */
+  flex-direction: row !important;
   align-items: center !important;
-  gap: 12px !important;              /* checkbox __gap__ text */
+  gap: 12px !important;
   min-height: 44px !important;
   padding: 8px 12px !important;
   white-space: nowrap !important;
@@ -254,18 +208,12 @@ const PopUpForm = ({
   white-space: nowrap !important;
 }
 
-
-/* ✔ Make label readable & never clipped */
-
-
-/* ✅ Show Select All checkbox */
 .p-multiselect-header .p-checkbox {
   margin: 0 !important;
   display: inline-flex !important;
   align-items: center !important;
 }
 
-/* FIX checkbox + label distance */
 .p-multiselect-item {
   display: flex !important;
   align-items: center !important;
@@ -275,20 +223,20 @@ const PopUpForm = ({
 .p-multiselect-item > div {
   display: flex !important;
   align-items: center !important;
-  gap: 12px !important;        /* ✅ SMALL clean gap */
-  width: auto !important;     /* ✅ DO NOT stretch */
+  gap: 12px !important;
+  width: auto !important;
 }
 
-/* prevent PrimeReact spacing push */
 .p-multiselect-item label {
   margin: 0 !important;
   white-space: nowrap;
   margin-left: 10px !important;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex !important;
+  align-items: center !important;
 }
 
-
-  /* Prevent highlight state from changing layout */
- /* Lock item height permanently */
 .p-multiselect-item,
 .p-multiselect-item.p-highlight {
   height: 40px !important;
@@ -298,78 +246,57 @@ const PopUpForm = ({
   align-items: center !important;
 }
 
-
-/* Selected chips stay in one line */
 .p-multiselect-label-container {
   display: flex !important;
-  flex-wrap: nowrap !important;   /* ✅ one line */
-  overflow-x: auto !important;    /* scroll if needed */
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
 }
 
-/* Individual chip */
 .p-multiselect-token {
-  margin-right: 6px !important;   /* small spacing */
+  margin-right: 6px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
   white-space: nowrap;
 }
 
+.p-multiselect-item input {
+  margin: 0 !important;
+}
 
-  /* Fix label jump */
-  .p-multiselect-item label {
-  font-size: 14px;
-  cursor: pointer;
-    display: flex !important;
-    align-items: center !important;
-  }
+.p-multiselect-item .p-checkbox-icon {
+  display: none !important;
+}
 
-  /* Remove checkbox margin shift */
-  .p-multiselect-item input {
-    margin: 0 !important;
-  }
+.p-multiselect-item .p-checkbox {
+  box-shadow: none !important;
+  margin-right: 4px !important;
+}
 
-  /* ❌ Remove PrimeReact extra check icon */
-  .p-multiselect-item .p-checkbox-icon {
-    display: none !important;
-  }
-
-  /* Keep checkbox clean */
-  .p-multiselect-item .p-checkbox {
-    box-shadow: none !important;
-  }
-    /* Force white background everywhere when dropdown opens */
 .p-multiselect,
 .p-multiselect-panel,
 .p-multiselect-items,
 .p-multiselect-item {
   background-color: #ffffff !important;
 }
-/* Make MultiSelect input container greyish */
+
 .p-multiselect {
-  background-color: #f3f4f6 !important; /* Tailwind gray-100 */
-  border-color: #d1d5db !important;     /* gray-300 */
+  background-color: #f3f4f6 !important;
+  border-color: #d1d5db !important;
 }
 
-/* Dropdown arrow button more grey */
 .p-multiselect-trigger {
-  background-color: #e5e7eb !important; /* gray-200 */
-  color: #6b7280 !important;            /* gray-500 */
+  background-color: #e5e7eb !important;
+  color: #6b7280 !important;
 }
 
-/* Arrow icon color */
 .p-multiselect-trigger-icon {
   color: #6b7280 !important;
 }
-  .p-multiselect:hover {
-  border-color: #9ca3af !important; /* gray-400 */
-}
-/* ✅ FORCE SPACE BETWEEN CHECKBOX AND TEXT (ALL DEVICES) */
-.p-multiselect-item .p-checkbox {
-  margin-right: 4px !important;
-}
 
-
+.p-multiselect:hover {
+  border-color: #9ca3af !important;
+}
 `}
         </style>
       </div>
